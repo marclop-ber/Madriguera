@@ -321,7 +321,10 @@ mark{background:var(--yellow);color:#332d00;border-radius:3px;padding:0 2px}
 @keyframes pop{from{transform:scale(.94);opacity:0}}
 .sheet>header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 18px 8px}
 .sheet form{display:flex;flex-direction:column;min-height:0;flex:1}
-#mBody{padding:6px 18px 12px;overflow:auto;display:grid;gap:14px}
+#mBody{padding:6px 18px 12px;overflow:auto;display:grid;gap:14px;align-content:start;min-height:0;flex:1 1 auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y}
+.sheet{max-height:calc(100vh - 20px);max-height:calc(100dvh - 20px);overflow:hidden}
+.sheet>header,.sheet footer{flex:none}
+#mBody output{display:inline}
 .sheet footer{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:70;background:#13202c;color:#fff;border-radius:14px;padding:10px 10px 10px 16px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:calc(100% - 32px);font-weight:700}
 #toast button{background:var(--yellow);color:#332d00;border:0;border-radius:10px;min-height:38px;padding:0 12px;font-weight:800;cursor:pointer}
@@ -937,7 +940,7 @@ R.docentes=()=>{let l=S.docentes.items.filter(d=>!R.dF||(d.mats||[]).includes(R.
   </article>`).join('')}</div>`:'<div class="empty panel" style="margin-top:16px"><b>Aún no hay docentes</b>Registra a tus profes con su correo, grupo y tu experiencia con ellos.</div>'}`};
 function editDoc(id){const d=id?S.docentes.items.find(x=>x.id===id):{nombre:'',correo:'',grupo:'',mats:[],r:0,a:{e:3,j:3,d:3},otra:'',com:'',ciclo:S.cfg.ciclo};if(!d)return;const cu=byS('cursando');
   modal(id?'Editar docente':'Nuevo docente',`<label class="f">Nombre<input class="in" name="nombre" id="dNombre" value="${esc(d.nombre)}" required></label>
-  <div class="grid2"><label class="f">Correo<input class="in" name="correo" id="dCorreo" type="email" value="${esc(d.correo)}" placeholder="nombre@universidad.edu.sv"></label><label class="f">Grupo<input class="in" name="grupo" id="dGrupo" value="${esc(d.grupo)}" placeholder="Ej. G01T"></label></div>
+  <div class="grid2"><label class="f">Correo <span class="small mut">(opcional)</span><input class="in" name="correo" id="dCorreo" type="text" inputmode="email" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(d.correo)}" placeholder="nombre@universidad.edu.sv"></label><label class="f">Grupo<input class="in" name="grupo" id="dGrupo" value="${esc(d.grupo)}" placeholder="Ej. G01T"></label></div>
   <div><b>Materias que imparte</b><div class="mlist">${[...cu,...CODES.filter(c=>!cu.includes(c))].map(c=>`<label><input type="checkbox" name="mats" value="${c}" ${(d.mats||[]).includes(c)?'checked':''}>${c} · ${esc(C[c].n)}</label>`).join('')}</div></div>
   <label class="f">Calificación general<select class="in" name="r" id="dR">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===(d.r||0)?'selected':''}>${n?n+' de 5':'Sin calificar'}</option>`).join('')}</select></label>
   <div class="grid2">${[['Explica bien','e'],['Justo al calificar','j'],['Disponible para dudas','d']].map(([t,k])=>`<label class="f">${t}: <output>${d.a?.[k]??3}</output>/5<input type="range" name="a_${k}" id="dA${k}" min="0" max="5" step="1" value="${d.a?.[k]??3}" oninput="this.previousElementSibling.value=this.value"></label>`).join('')}</div>
@@ -1483,4 +1486,3 @@ setInterval(()=>{if(view==='inicio'&&$('#modal').hidden&&!document.activeElement
 </script>
 </body>
 </html>
-
