@@ -811,7 +811,8 @@ function nextAct(c){const o=[];
 const cyR=c=>{const v=+(S.cursos[c]&&S.cursos[c].cyR);const cn=Math.max(1,(+S.cfg.cicloN||1)-1);return v||Math.min(C[c].cy,cn)};
 R.malla=()=>{const cnt=s=>byS(s).length;
   const cn=Math.min(10,Math.max(1,+S.cfg.cicloN||1)),past=Array.from({length:cn-1},(_,i)=>i+1);
-  if(mcy==null||(mcy>0&&mcy>=cn))mcy=past.length?past[past.length-1]:-1;
+  if(mcy==null||(mcy>0&&mcy>=cn))mcy=past.length&&!S.cfg.hidePast?past[past.length-1]:-1;
+  if(S.cfg.hidePast&&mcy>0)mcy=-1;
   const uvc=cnt('cursando')*4,mx=+S.cfg.maxUV||0,cur=byS('cursando');
   const card=c=>{const s=st(c),n=nota(c);return`<button class="mc s-${s} ${mf&&mf!==s?'dim':''}" data-act="course" data-c="${c}"><span class="mh"><span>${c}</span><span>${s==='aprobada'&&n!=null?fN(n):'4 UV'}</span></span><span class="mn">${esc(C[c].n)}</span><span class="mp">${esc(preTxt(c))}</span></button>`};
   const row=(lab,sub,cs)=>`<div class="mrow"><div class="cyn">${lab}<small>${sub}</small></div><div class="mcards">${cs.map(card).join('')||'<span class="mut small">Nada por aquí todavía.</span>'}</div></div>`;
@@ -821,7 +822,7 @@ R.malla=()=>{const cnt=s=>byS(s).length;
   else if(mcy<0){const done=CODES.filter(c=>['aprobada','reprobada'].includes(st(c))&&+(S.cursos[c]&&S.cursos[c].cyR)===cn);body=`<div class="kpis" style="margin-top:0"><div><b>${cur.length}</b><span>materias cursando${(n=>n?` · ${n} aprobada${n>1?'s':''}`:'')(done.filter(c=>st(c)==='aprobada').length)}</span></div><div><b>${uvc}</b><span>UV en curso${mx?` de ${mx} máx.`:''}</span></div><div><b>${esc(S.cfg.ciclo||'')}</b><span>periodo</span></div></div>${row(cn,'en curso',[...cur,...done].sort((a,b)=>CODES.indexOf(a)-CODES.indexOf(b)))}`}
   else body=Array.from({length:10},(_,i)=>i+1).map(cy=>{const cs=CODES.filter(c=>C[c].cy===cy);return row(cy,`${cs.filter(c=>st(c)==='aprobada').length}/${cs.length} aprobadas`,cs)}).join('');
   $('#v-malla').innerHTML=`<div class="row sp"><h1>Malla curricular</h1><span class="mut">Toca una materia para cambiar su estado</span></div>
-  <div class="cysel" role="group" aria-label="Elegir ciclo"><b style="margin-right:4px">Ver:</b>${past.map(n=>`<button class="chip" data-act="mcy" data-n="${n}" aria-pressed="${mcy===n}">Ciclo ${n}</button>`).join('')}<button class="chip" data-act="mcy" data-n="-1" aria-pressed="${mcy<0}">Ciclo ${cn} · en curso</button><button class="chip" data-act="mcy" data-n="0" aria-pressed="${mcy===0}">Plan completo</button></div>
+  <div class="cysel" role="group" aria-label="Elegir ciclo"><b style="margin-right:4px">Ver:</b>${past.length?`<button class="chip" data-act="pastt" aria-expanded="${!S.cfg.hidePast}" title="${S.cfg.hidePast?'Mostrar':'Ocultar'} ciclos pasados">${S.cfg.hidePast?`${past.length>1?'Ciclos pasados':'Ciclo pasado'} (${past.length}) ▸`:'◂ Ocultar pasados'}</button>`:''}${(S.cfg.hidePast?[]:past).map(n=>`<button class="chip" data-act="mcy" data-n="${n}" aria-pressed="${mcy===n}">Ciclo ${n}</button>`).join('')}<button class="chip" data-act="mcy" data-n="-1" aria-pressed="${mcy<0}">Ciclo ${cn} · en curso</button><button class="chip" data-act="mcy" data-n="0" aria-pressed="${mcy===0}">Plan completo</button></div>
   ${mcy===0?`<div class="legend">${['','aprobada','cursando','disponible','pendiente','reprobada'].map(s=>`<button class="chip ${s?'s-'+s:''}" data-act="mf" data-s="${s}" aria-pressed="${mf===s}">${s?`<i class="dot"></i>${STL[s]} · ${cnt(s)}`:`Todas · ${CODES.length}`}</button>`).join('')}</div>`:''}
   ${body}
   ${mcy===0?'<p class="small mut">Este es el plan oficial completo, solo como referencia: aquí puedes marcar materias, pero tus ciclos a futuro no se organizan todavía.</p>':''}`};
@@ -1153,6 +1154,7 @@ A.gogrp=()=>nav('grupos');
 A.gorec=b=>{selDay=b.dataset.d;const d=pd(selDay);calY=d.getFullYear();calM=d.getMonth();nav('recordatorios')};
 A.mf=b=>{mf=b.dataset.s;render()};
 A.mcy=b=>{mcy=+b.dataset.n;render()};
+A.pastt=()=>{S.cfg.hidePast=!S.cfg.hidePast;if(S.cfg.hidePast&&mcy>0)mcy=-1;persist('cfg');render()};
 A.up=()=>openUp();
 A.search=()=>{if(view==='buscar'){$('#q')&&$('#q').focus()}else nav('buscar')};
 A.cnt=()=>{S.cfg.cnt=S.cfg.cnt==='uv'?'mat':'uv';persist('cfg');header()};
@@ -1481,3 +1483,4 @@ setInterval(()=>{if(view==='inicio'&&$('#modal').hidden&&!document.activeElement
 </script>
 </body>
 </html>
+
