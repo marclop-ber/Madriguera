@@ -257,6 +257,8 @@ input[type=checkbox]:focus-visible{outline:3px solid var(--blue);outline-offset:
 .grp{background:var(--card);border-radius:var(--r);padding:18px;margin-bottom:16px}
 .grp header{display:flex;justify-content:space-between;gap:12px;align-items:center;margin-bottom:10px}
 .mt .in{min-height:40px}
+.gcyh{margin:18px 2px 8px;font:600 17px Fredoka,sans-serif;color:var(--mut)}
+.gpast{margin-bottom:12px}.gpast>summary{cursor:pointer;font-size:16px;padding:2px 0}.gpast[open]>summary{margin-bottom:10px}.gpast .grp{box-shadow:none;border:1px solid var(--line)}
 .avc{display:flex;align-items:center;gap:8px;min-width:150px}
 .avc input{--rc:var(--green)}
 .avc output{font:600 15px Fredoka,sans-serif;width:42px;text-align:right}
@@ -925,17 +927,21 @@ function editTask(id){const t=S.tareas.items.find(x=>x.id===id);if(!t)return;
   <label class="f">Entrega<input class="in" type="date" name="f" id="eF" value="${esc(t.f||'')}"></label></div>
   <label class="f">Notas<textarea class="in" name="nota" id="eN">${esc(t.nota||'')}</textarea></label>`,{onSave:fd=>{if(!fd.get('t').trim())return false;const wasDone=t.est==='hecha';Object.assign(t,{t:fd.get('t').trim(),cod:fd.get('c'),tipo:fd.get('tipo'),pri:fd.get('pri'),est:fd.get('est'),f:fd.get('f'),nota:fd.get('nota')});if(!wasDone&&t.est==='hecha')cheer(t);persist('tareas');renderAll()}})}
 
-R.grupos=()=>{const g=S.grupos.items;
-  $('#v-grupos').innerHTML=`<div class="row sp"><h1>Trabajos grupales</h1></div>
-  <form id="fGrp" class="panel" style="margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px">
-    <input class="in" name="n" id="gN" placeholder="Nombre del trabajo" required aria-label="Nombre del trabajo">
-    <select class="in" name="c" id="gC" aria-label="Materia">${courseOpts(byS('cursando')[0],'Sin materia')}</select>    <button class="btn">${I('plus',18)}Crear grupo</button></form>
-  ${g.length?g.map(gr=>{const m=gr.miembros||[];return`<article class="grp" data-g="${gr.id}">
+const gKey=g=>{const cn=+S.cfg.cicloN||1;if(+g.cy)return{k:+g.cy,cur:+g.cy===cn,l:`Ciclo ${+g.cy}`};if(!g.ciclo||g.ciclo===S.cfg.ciclo)return{k:cn,cur:true,l:`Ciclo ${cn}`};return{k:0,cur:false,l:g.ciclo}};
+R.grupos=()=>{const all=S.grupos.items,g=all.filter(x=>gKey(x).cur),pastM=new Map();all.filter(x=>!gKey(x).cur).forEach(x=>{const q=gKey(x),id=q.k?'n'+q.k:'s'+q.l;if(!pastM.has(id))pastM.set(id,{...q,items:[]});pastM.get(id).items.push(x)});const past=[...pastM.values()].sort((a,b)=>b.k-a.k||a.l.localeCompare(b.l)),hideP=!!S.cfg.hideGPast;
+  const card=gr=>{const m=gr.miembros||[];return`<article class="grp" data-g="${gr.id}">
     <header><div><h2>${esc(gr.n)}</h2><div class="meta">${gr.cod?`<span class="chip">${gr.cod} · ${esc(cName(gr.cod))}</span>`:''}<span class="chip">${m.length} integrante${m.length===1?'':'s'}</span></div></div></header>
     ${m.length?`<div class="scroll"><table class="stack mt"><thead><tr><th>Integrante</th><th>Carnet</th><th></th></tr></thead><tbody>${m.map((x,i)=>`<tr><td data-l="Nombre"><input class="in" id="gm-${gr.id}-${i}-n" data-gm="${gr.id}" data-i="${i}" data-f="nombre" value="${esc(x.nombre)}" aria-label="Nombre"></td><td data-l="Carnet"><input class="in" id="gm-${gr.id}-${i}-c" data-gm="${gr.id}" data-i="${i}" data-f="carnet" value="${esc(x.carnet)}" aria-label="Carnet" style="width:9em"></td><td><button class="ib" data-act="gmdel" data-g="${gr.id}" data-i="${i}" aria-label="Quitar integrante">${I('del',18)}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut small">Agrega a tus compañeros. Quedan guardados para el próximo trabajo.</p>'}
     <form class="addm" data-g="${gr.id}"><input class="in" name="nombre" list="dlComp" placeholder="Nombre (escribe y elige)" required aria-label="Nombre del integrante" id="am-${gr.id}-n"><input class="in" name="carnet" placeholder="Carnet" aria-label="Carnet" id="am-${gr.id}-c"><button class="btn sm g">Añadir</button></form>
     <div class="row" style="margin-top:12px"><button class="btn sm ghost" data-act="gcopy" data-g="${gr.id}">${I('copy',18)}Copiar integrantes y carnets</button><button class="btn sm ghost" data-act="gdel" data-g="${gr.id}">${I('del',18)}Eliminar grupo</button></div>
-  </article>`}).join(''):'<div class="empty panel"><b>Sin trabajos grupales</b>Crea uno arriba y agrega a tus compañeros con su carnet.</div>'}
+  </article>`};
+  $('#v-grupos').innerHTML=`<div class="row sp"><h1>Trabajos grupales</h1>${past.length?`<button class="chip" data-act="gpastt" aria-expanded="${!hideP}">${hideP?'Mostrar':'Ocultar'} ciclos pasados (${past.length})</button>`:''}</div>
+  <form id="fGrp" class="panel" style="margin:14px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px">
+    <input class="in" name="n" id="gN" placeholder="Nombre del trabajo" required aria-label="Nombre del trabajo">
+    <select class="in" name="c" id="gC" aria-label="Materia">${courseOpts(byS('cursando')[0],'Sin materia')}</select>    <button class="btn">${I('plus',18)}Crear grupo</button></form>
+  <h3 class="gcyh">Ciclo ${+S.cfg.cicloN||1} · en curso</h3>
+  ${g.length?g.map(card).join(''):'<div class="empty panel"><b>Sin trabajos grupales en este ciclo</b>Crea uno arriba y agrega a tus compañeros con su carnet.</div>'}
+  ${past.length&&!hideP?`<h3 class="gcyh">Ciclos pasados</h3>${past.map(p=>`<details class="panel gpast"><summary><b>${esc(p.l)}</b> <span class="mut small">· ${p.items.length} trabajo${p.items.length===1?'':'s'}</span></summary>${p.items.map(card).join('')}</details>`).join('')}`:''}
   <details class="panel"><summary>Compañeros guardados (${S.grupos.comp.length})</summary>${S.grupos.comp.length?`<div class="scroll"><table style="margin-top:8px"><tbody>${S.grupos.comp.map((x,i)=>`<tr><td>${esc(x.nombre)}</td><td class="num">${esc(x.carnet)}</td><td style="width:44px"><button class="ib" data-act="compdel" data-i="${i}" aria-label="Olvidar a ${esc(x.nombre)}">${I('del',16)}</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mut small">Se llenan solos cuando agregas integrantes.</p>'}</details>`};
 function saveComp(nombre,carnet){if(!nombre)return;const l=S.grupos.comp;const f=l.find(x=>(carnet&&x.carnet===carnet)||norm(x.nombre)===norm(nombre));if(f){if(carnet)f.carnet=carnet;f.nombre=nombre}else l.push({nombre,carnet:carnet||''});l.sort((a,b)=>a.nombre.localeCompare(b.nombre))}
 const fillDl=()=>{$('#dlComp').innerHTML=S.grupos.comp.map(x=>`<option value="${esc(x.nombre)}">${esc(x.carnet)}</option>`).join('')};
@@ -1172,6 +1178,7 @@ A.gogrp=()=>nav('grupos');
 A.gorec=b=>{selDay=b.dataset.d;const d=pd(selDay);calY=d.getFullYear();calM=d.getMonth();nav('recordatorios')};
 A.mf=b=>{mf=b.dataset.s;render()};
 A.mcy=b=>{mcy=+b.dataset.n;render()};
+A.gpastt=()=>{S.cfg.hideGPast=!S.cfg.hideGPast;persist('cfg');render()};
 A.pastt=()=>{S.cfg.hidePast=!S.cfg.hidePast;if(S.cfg.hidePast&&mcy>0)mcy=-1;persist('cfg');render()};
 A.up=()=>openUp();
 A.search=()=>{if(view==='buscar'){$('#q')&&$('#q').focus()}else nav('buscar')};
@@ -1233,7 +1240,7 @@ $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()})
 document.addEventListener('submit',e=>{const f=e.target;if(f.id==='mForm')return;e.preventDefault();const fd=new FormData(f);
   if(f.id==='fTask'){const t=(fd.get('t')||'').trim();if(!t)return;S.tareas.items.push({id:uid(),t,cod:fd.get('c'),tipo:fd.get('tipo'),pri:fd.get('pri'),f:fd.get('f'),est:'pend',ciclo:S.cfg.ciclo,creada:today()});persist('tareas');renderAll();$('#tT').focus();
     const n=dd(fd.get('f'));if(n!=null&&n<=2){say('fox',`¡Uy! “${t}” es ${rel(fd.get('f'))}. Le damos prioridad.`);petAnim('fox','shake')}else{say('bot','Tarea registrada. La vigilo por ti.');petAnim('bot','wave')}}
-  else if(f.id==='fGrp'){S.grupos.items.unshift({id:uid(),n:fd.get('n').trim(),cod:fd.get('c'),miembros:[],avances:[],ciclo:S.cfg.ciclo});persist('grupos');render()}
+  else if(f.id==='fGrp'){S.grupos.items.unshift({id:uid(),n:fd.get('n').trim(),cod:fd.get('c'),miembros:[],ciclo:S.cfg.ciclo,cy:+S.cfg.cicloN||1});persist('grupos');render()}
   else if(f.matches('.addm')){const g=S.grupos.items.find(x=>x.id===f.dataset.g);const nombre=(fd.get('nombre')||'').trim();if(!nombre)return;let carnet=(fd.get('carnet')||'').trim();const k=S.grupos.comp.find(x=>norm(x.nombre)===norm(nombre));if(!carnet&&k)carnet=k.carnet;g.miembros.push({nombre,carnet});saveComp(nombre,carnet);persist('grupos');renderAll();$('#am-'+g.id+'-n')&&$('#am-'+g.id+'-n').focus()}
   else if(f.matches('.addav')){const g=S.grupos.items.find(x=>x.id===f.dataset.g);g.avances=g.avances||[];g.avances.push({id:uid(),f:today(),txt:fd.get('txt').trim()});persist('grupos');render()}
   else if(f.id==='fClase'){const v=readCls(fd);if(!v)return;(S.recs.clases||(S.recs.clases=[])).push({id:uid(),...v});persist('recs');render();say('bot',`Clase guardada: ${clsN(v)}. Te aviso antes de que empiece. Bip.`)}
