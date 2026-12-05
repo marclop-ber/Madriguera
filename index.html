@@ -276,6 +276,11 @@ input[type=range]{width:100%;accent-color:var(--yellow);height:30px}
 .cday i{display:flex;gap:3px;height:6px}
 .cday i b{width:6px;height:6px;border-radius:50%;background:var(--green)}
 .cday i b.k{background:var(--orange)}
+.cday i b.c{background:var(--cls)}
+:root{--cls:#2b9ae0}
+.dchk{display:flex;gap:6px;flex-wrap:wrap}.dchk label{position:relative}.dchk input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}.dchk span{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;border:2px solid var(--line);font-weight:800}.dchk input:checked+span{background:var(--cls);border-color:var(--cls);color:#fff}.dchk input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.hday{margin:12px 0 4px;font-size:15px}
+.cfechas{display:grid;gap:6px}
 .bucket h4{margin:16px 0 6px;font-size:16px;color:var(--mut)}
 .rem{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .rem.done b{text-decoration:line-through;opacity:.55}
@@ -661,7 +666,7 @@ const nextCiclo=s=>{const m=/(\d\d)-(\d{4})/.exec(s||'');if(!m)return defCiclo()
 
 /* ---------- estado y guardado ---------- */
 const DOCS=['cursos','docentes','tareas','grupos','recs','mats','cfg','hist'];
-const blank=()=>({cursos:{},docentes:{items:[]},tareas:{items:[]},grupos:{items:[],comp:[]},recs:{items:[]},mats:{items:[]},cfg:{min:6,uvSem:120,ciclo:defCiclo(),nombre:'',tema:'',plan:'2026',cumOf:7.9,avOf:9.1,maxUV:32,uvIns:16,cicloN:2},hist:{reportes:[],historial:[]}});
+const blank=()=>({cursos:{},docentes:{items:[]},tareas:{items:[]},grupos:{items:[],comp:[]},recs:{items:[],clases:[]},mats:{items:[]},cfg:{min:6,uvSem:120,ciclo:defCiclo(),nombre:'',tema:'',plan:'2026',cumOf:7.9,avOf:9.1,maxUV:32,uvIns:16,cicloN:2},hist:{reportes:[],historial:[]}});
 let S=blank();
 try{const o=JSON.parse(localStorage.getItem('agendaU')||'null');if(o)DOCS.forEach(k=>{if(o[k])S[k]=o[k]})}catch(e){}
 const fix=()=>{const b=blank();DOCS.forEach(k=>{if(!S[k]||typeof S[k]!=='object')S[k]=b[k];for(const f in b[k])if(S[k][f]==null)S[k][f]=b[k][f]})};fix();
@@ -945,6 +950,24 @@ function editRec(id){const r=S.recs.items.find(x=>x.id===id);if(!r)return;
   <label class="row small" style="gap:8px"><input type="checkbox" name="done" ${r.done?'checked':''}> Ya está hecho</label>`,
   {onSave:fd=>{const t=(fd.get('t')||'').trim();if(!t||!fd.get('f'))return false;Object.assign(r,{t,f:fd.get('f'),h:fd.get('h'),cod:fd.get('c'),nota:(fd.get('nota')||'').trim(),av:+fd.get('av')||0,done:!!fd.get('done')});persist('recs');renderAll();toast('Recordatorio actualizado')}})}
 
+const DIAS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'],DI=['L','M','X','J','V','S','D'];
+const wd=d=>(d.getDay()+6)%7;
+const clsN=c=>c.cod&&C[c.cod]?`${c.cod} · ${C[c.cod].n}`:(c.t||'Clase');
+const clasesDe=k=>{const d=pd(k);if(!d)return[];const w=wd(d);return(S.recs.clases||[]).filter(c=>(c.fechas||[]).includes(k)||(!(c.fechas||[]).length&&(c.dias||[]).includes(w))).sort((a,b)=>(a.h||'').localeCompare(b.h||''))};
+const clsAt=(c,k)=>{const d=pd(k);if(!d||!c.h)return null;const[h,m]=c.h.split(':').map(Number);d.setHours(h||0,m||0,0,0);return d.getTime()};
+const clsRow=(c,k)=>{const nf=(c.fechas||[]).length;return`<div class="rem"><span class="dot" style="background:var(--cls);margin:0 7px"></span><div><b>${esc(clsN(c))}</b><div class="small mut">${k===null?(c.dias||[]).slice().sort().map(i=>DIAS[i].slice(0,3)).join(', ')+' · ':''}${c.h?esc(c.h):'sin hora'}${c.aula?' · '+esc(c.aula):''}${nf>1?` · ${nf} fechas`:''}${+c.av?` · aviso ${({10:'10 min',30:'30 min',60:'1 h'})[c.av]||c.av+' min'} antes`:''}</div></div><div class="row" style="gap:0;flex-wrap:nowrap"><button class="ib" data-act="cedit" data-id="${c.id}" aria-label="Editar clase" title="Editar">${I('edit',18)}</button><button class="ib" data-act="cdel" data-id="${c.id}" data-d="${k||''}" aria-label="${nf>1&&k?'Quitar esta fecha':'Eliminar clase'}" title="${nf>1&&k?'Quitar esta fecha':'Eliminar clase'}">${I('del',18)}</button></div></div>`};
+const clsFields=(c,px)=>`<label class="f">Materia<select class="in" name="c" id="${px}C">${courseOpts(c.cod||'','Otra (escríbela abajo)')}</select></label>
+  <input class="in" name="t" id="${px}T" value="${esc(c.t||'')}" placeholder="Nombre de la clase (si no está en tu malla)" aria-label="Nombre de la clase">
+  <div><div class="small mut" style="margin-bottom:6px">Fecha de la clase</div><div class="cfechas" id="${px}F">${((c.fechas||[]).length?c.fechas:['']).map((f,i)=>`<input class="in" type="date" name="fechas" value="${esc(f)}" ${i?'':'required'} aria-label="Fecha de la clase">`).join('')}</div><button type="button" class="btn sm ghost" data-act="cfadd" data-px="${px}" style="margin-top:6px">${I('plus',16)}Otra fecha</button></div>
+  <label class="f">Hora<input class="in" type="time" name="h" id="${px}H" value="${esc(c.h||'')}" required></label>
+  <input class="in" name="aula" id="${px}A" value="${esc(c.aula||'')}" placeholder="Aula o enlace (ej. Edificio B, aula 204)" aria-label="Aula o enlace">
+  <select class="in" name="av" id="${px}Av" aria-label="Cuándo avisarme">${[[0,'Avisarme a la hora'],[10,'Avisarme 10 minutos antes'],[30,'Avisarme 30 minutos antes'],[60,'Avisarme 1 hora antes']].map(([v,l])=>`<option value="${v}" ${v===(c.av==null?30:+c.av)?'selected':''}>${l}</option>`).join('')}</select>`;
+function readCls(fd){const cod=fd.get('c')||'',t=(fd.get('t')||'').trim(),fechas=[...new Set(fd.getAll('fechas').filter(Boolean))].sort();
+  if(!cod&&!t){toast('Elige la materia o escribe el nombre de la clase');return null}if(!fechas.length){toast('Pon la fecha de la clase');return null}if(!fd.get('h')){toast('Pon la hora de la clase');return null}
+  return{cod,t:cod?'':t,fechas,h:fd.get('h'),h2:'',aula:(fd.get('aula')||'').trim(),av:+fd.get('av')||0}}
+function editClase(id){const c=(S.recs.clases||[]).find(x=>x.id===id);if(!c)return;
+  modal('Editar clase',clsFields(c,'ec'),{onSave:fd=>{const v=readCls(fd);if(!v)return false;Object.assign(c,v);delete c.dias;persist('recs');renderAll();toast('Clase actualizada')}})}
+let recK='rec';
 R.recordatorios=()=>{const first=new Date(calY,calM,1),start=(first.getDay()+6)%7,dim=new Date(calY,calM+1,0).getDate();
   const cells=[];for(let i=0;i<42;i++){const d=new Date(calY,calM,1-start+i);cells.push(d)}
   const rs=S.recs.items,ts=S.tareas.items.filter(t=>t.f&&t.est!=='hecha');
@@ -956,18 +979,23 @@ R.recordatorios=()=>{const first=new Date(calY,calM,1),start=(first.getDay()+6)%
   $('#v-recordatorios').innerHTML=`<div class="row sp"><h1>Recordatorios</h1></div>
   <div class="grid2" style="margin-top:14px;align-items:start">
     <div class="cal"><div class="row sp"><button class="ib" data-act="calp" aria-label="Mes anterior">${I('prev')}</button><h3>${first.toLocaleDateString('es',{month:'long',year:'numeric'})}</h3><button class="ib" data-act="caln" aria-label="Mes siguiente">${I('nx')}</button></div>
-      <div class="cgrid" style="margin-top:8px">${['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}${cells.slice(0,daysUsed).map(d=>{const k=ymd(d),hr=rs.some(r=>r.f===k&&!r.done),ht=ts.some(t=>t.f===k);return`<button class="cday ${d.getMonth()!==calM?'o':''} ${k===today()?'t':''} ${k===selDay?'sel':''}" data-act="cday" data-d="${k}" aria-label="${d.toLocaleDateString('es',{day:'numeric',month:'long'})}">${d.getDate()}<i>${hr?'<b></b>':''}${ht?'<b class="k"></b>':''}</i></button>`}).join('')}</div>
-      <div class="row small mut" style="margin-top:8px"><span><i class="dot" style="background:var(--green)"></i> recordatorio</span><span><i class="dot" style="background:var(--orange)"></i> entrega de tarea</span></div></div>
-    <form id="fRec" class="panel" style="display:grid;gap:10px"><h2>Nuevo recordatorio</h2>
+      <div class="cgrid" style="margin-top:8px">${['L','M','M','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')}${cells.slice(0,daysUsed).map(d=>{const k=ymd(d),hr=rs.some(r=>r.f===k&&!r.done),ht=ts.some(t=>t.f===k),hc=clasesDe(k).length;return`<button class="cday ${d.getMonth()!==calM?'o':''} ${k===today()?'t':''} ${k===selDay?'sel':''}" data-act="cday" data-d="${k}" aria-label="${d.toLocaleDateString('es',{day:'numeric',month:'long'})}">${d.getDate()}<i>${hr?'<b></b>':''}${ht?'<b class="k"></b>':''}${hc?'<b class="c"></b>':''}</i></button>`}).join('')}</div>
+      <div class="row small mut" style="margin-top:8px"><span><i class="dot" style="background:var(--green)"></i> recordatorio</span><span><i class="dot" style="background:var(--orange)"></i> entrega de tarea</span><span><i class="dot" style="background:var(--cls)"></i> clase</span></div></div>
+    <div class="panel" style="display:grid;gap:12px"><div class="row" role="group" aria-label="Qué quieres agregar" style="gap:6px">${[['rec','Recordatorio'],['clase','Clase']].map(([v,l])=>`<button type="button" class="chip" data-act="reck" data-k="${v}" aria-pressed="${recK===v}">${l}</button>`).join('')}</div>
+    ${recK==='clase'?`<form id="fClase" style="display:grid;gap:10px"><h2>Nueva clase</h2><p class="small mut" style="margin:0">Ponle su fecha (o varias con «Otra fecha»). Sale en tu calendario y te aviso antes de que empiece.</p>${clsFields({fechas:[selDay||today()]},'nc')}<button class="btn">${I('plus',18)}Guardar clase</button></form>`
+    :`<form id="fRec" style="display:grid;gap:10px"><h2>Nuevo recordatorio</h2>
       <input class="in" name="t" id="rT" placeholder="¿Qué hay que recordar?" required aria-label="Recordatorio">
       <div class="grid2" style="gap:8px"><input class="in" type="date" name="f" id="rF" value="${selDay||today()}" required aria-label="Fecha"><input class="in" type="time" name="h" id="rH" aria-label="Hora"></div>
       <select class="in" name="c" id="rC" aria-label="Materia">${courseOpts('','Sin materia')}</select>
       <input class="in" name="nota" id="rN" placeholder="Nota (aula, enlace, qué llevar…)" aria-label="Nota">
       <select class="in" name="av" id="rAv" aria-label="Cuándo avisarme"><option value="0">Avisarme a la hora</option><option value="10">Avisarme 10 minutos antes</option><option value="60" selected>Avisarme 1 hora antes</option><option value="1440">Avisarme 1 día antes</option></select>
-      <button class="btn">${I('plus',18)}Guardar recordatorio</button></form>
+      <button class="btn">${I('plus',18)}Guardar recordatorio</button></form>`}</div>
   </div>
-  <div class="panel" style="margin-top:16px">${selDay?`<div class="row sp"><h2>${pd(selDay).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}</h2><button class="btn sm ghost" data-act="cday" data-d="">Ver todos</button></div>${dayT.map(t=>`<div class="rem"><span class="dot" style="background:var(--orange);margin:0 7px"></span><div><b>${esc(t.t)}</b><div class="small mut">Entrega · ${t.cod||''} · prioridad ${t.pri}</div></div><span></span></div>`).join('')}${list.map(row).join('')}${!list.length&&!dayT.length?'<div class="empty">Nada para este día.</div>':''}`
-    :(rs.length?bk.map(([t,f])=>{const l=list.filter(f);return l.length?`<div class="bucket"><h4>${t}</h4>${l.map(row).join('')}</div>`:''}).join('')+(list.some(r=>r.done)?`<details class="bucket"><summary class="mut" style="margin-top:12px;cursor:pointer">Completados (${list.filter(r=>r.done).length})</summary>${list.filter(r=>r.done).map(row).join('')}</details>`:''):'<div class="empty"><b>Sin recordatorios</b>Agrega exámenes, reuniones de grupo o fechas de pago. Tus mascotas te los mencionarán.</div>')}</div>`};
+  <div class="panel" style="margin-top:16px">${selDay?`<div class="row sp"><h2>${pd(selDay).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})}</h2><button class="btn sm ghost" data-act="cday" data-d="">Ver todos</button></div>${clasesDe(selDay).map(c=>clsRow(c,selDay)).join('')}${dayT.map(t=>`<div class="rem"><span class="dot" style="background:var(--orange);margin:0 7px"></span><div><b>${esc(t.t)}</b><div class="small mut">Entrega · ${t.cod||''} · prioridad ${t.pri}</div></div><span></span></div>`).join('')}${list.map(row).join('')}${!list.length&&!dayT.length&&!clasesDe(selDay).length?'<div class="empty">Nada para este día.</div>':''}`
+    :(rs.length?bk.map(([t,f])=>{const l=list.filter(f);return l.length?`<div class="bucket"><h4>${t}</h4>${l.map(row).join('')}</div>`:''}).join('')+(list.some(r=>r.done)?`<details class="bucket"><summary class="mut" style="margin-top:12px;cursor:pointer">Completados (${list.filter(r=>r.done).length})</summary>${list.filter(r=>r.done).map(row).join('')}</details>`:''):'<div class="empty"><b>Sin recordatorios</b>Agrega exámenes, reuniones de grupo o fechas de pago. Tus mascotas te los mencionarán.</div>')}</div>
+  ${selDay?'':(()=>{const td=today(),oc=[];(S.recs.clases||[]).forEach(c=>(c.fechas||[]).forEach(f=>{if(f>=td)oc.push([f,c])}));oc.sort((a,b)=>(a[0]+(a[1].h||'')).localeCompare(b[0]+(b[1].h||'')));
+    const wk=(S.recs.clases||[]).filter(c=>!(c.fechas||[]).length&&(c.dias||[]).length);let last='';
+    return`<div class="panel" style="margin-top:16px"><h2>Próximas clases</h2>${oc.length?oc.slice(0,40).map(([f,c])=>{const h=f!==last?`<h4 class="hday">${pd(f).toLocaleDateString('es',{weekday:'long',day:'numeric',month:'long'})} · ${rel(f)}</h4>`:'';last=f;return h+clsRow(c,f)}).join(''):(wk.length?'':'<div class="empty"><b>Sin clases próximas</b>Toca «Clase» arriba y ponle su fecha.</div>')}${wk.length?`<h4 class="hday">Cada semana (agregadas antes)</h4>${wk.map(c=>clsRow(c,null)).join('')}`:''}</div>`})()}`};
 
 R.materiales=()=>{const cu=byS('cursando');if(!selM||!C[selM])selM=cu[0]||CODES[0];const c=selM;const l=S.mats.items.filter(m=>m.cod===c).slice().reverse();
   const withM=[...new Set([...cu,...S.mats.items.map(m=>m.cod)])].filter(x=>C[x]);
@@ -1057,12 +1085,14 @@ function beep(){try{if(!audioCtx||S.cfg.sonido===false)return;const t=audioCtx.c
 const remAt=r=>{const d=pd(r.f);if(!d)return null;const[h,m]=(r.h||'08:00').split(':').map(Number);d.setHours(h||0,m||0,0,0);return d.getTime()-(+r.av||0)*60000};
 function alerts(){const now=Date.now(),o=[];
   S.recs.items.filter(r=>!r.done).forEach(r=>{const at=remAt(r),n=dd(r.f);if(at!=null&&(at<=now||n<=1))o.push({k:'r',t:r.t,s:`${n<0?'Pasado':n===0?'Hoy':n===1?'Mañana':fd(r.f)}${r.h?' · '+r.h:''}${r.cod?' · '+r.cod:''}`,late:n<0,v:'recordatorios'})});
+  clasesDe(today()).forEach(c=>{const at=clsAt(c,today());if(at!=null&&at-now<=2*36e5&&now-at<36e5)o.push({k:'c',t:'Clase: '+clsN(c),s:`Hoy · ${c.h}${c.aula?' · '+c.aula:''}`,late:false,v:'recordatorios'})});
   S.tareas.items.filter(t=>t.est!=='hecha'&&t.f&&dd(t.f)<=1).forEach(t=>{const n=dd(t.f);o.push({k:'t',t:t.t,s:`${n<0?'Vencida '+rel(t.f):n===0?'Se entrega hoy':'Se entrega mañana'}${t.cod?' · '+t.cod:''} · prioridad ${t.pri}`,late:n<0,v:'tareas'})});
   return o.sort((a,b)=>b.late-a.late)}
 function notifBadge(){const n=alerts().length,c=$('#bellCnt');if(!c)return;c.hidden=!n;c.textContent=n>9?'9+':n;$('#bellBtn').setAttribute('aria-label',`Notificaciones: ${n}`)}
 let fired={};try{fired=JSON.parse(localStorage.getItem('agendaU.fired')||'{}')||{}}catch(e){}
 function checkNotifs(){const now=Date.now(),td=today();let ch=false;
   S.recs.items.filter(r=>!r.done).forEach(r=>{const at=remAt(r),key='r'+r.id+'@'+at;if(at!=null&&at<=now&&now-at<864e5&&!fired[key]){fired[key]=1;ch=true;notify(r.t,`${r.h?'A las '+r.h:'Hoy'}${r.cod?' · '+r.cod:''}${r.nota?' · '+r.nota:''}`,'recordatorios')}});
+  clasesDe(td).forEach(c=>{const st=clsAt(c,td);if(st==null)return;const at=st-(+c.av||0)*60000,key='c'+c.id+'@'+td;if(at<=now&&now<st+15*60000&&!fired[key]){fired[key]=1;ch=true;const m=Math.round((st-now)/60000);notify(`Clase: ${clsN(c)}`,`${m>1?'Empieza en '+m+' min':'Empieza ya'} · ${c.h}${c.aula?' · '+c.aula:''}`,'recordatorios')}});
   S.tareas.items.filter(t=>t.est!=='hecha'&&t.f).forEach(t=>{const n=dd(t.f);if(n!=null&&n>=0&&n<=1){const key='t'+t.id+'@'+td;if(!fired[key]){fired[key]=1;ch=true;notify(`Entrega ${n===0?'hoy':'mañana'}: ${t.t}`,`${t.cod?t.cod+' · ':''}prioridad ${t.pri}`,'tareas')}}});
   if(ch)try{localStorage.setItem('agendaU.fired',JSON.stringify(fired))}catch(e){}
   notifBadge()}
@@ -1083,7 +1113,7 @@ function openNotifs(){const l=alerts(),perm=('Notification' in window)?Notificat
     :app?(deskSt==='denied'?'<button type="button" class="btn sm" data-act="nmanage">Revisar permisos de la app</button>':'<button type="button" class="btn sm" data-act="nperm">Activar notificaciones</button>')
     :perm==='na'?'':'<button type="button" class="btn sm" data-act="nperm">Activar notificaciones</button>';
   const inst=!app&&deskInst==='available'?'<button type="button" class="btn sm g" data-act="dinst">Instalar Madriguera en la compu</button>':!app&&deskInst==='installed'&&desk&&desk.install.open?'<button type="button" class="btn sm g" data-act="dopen">Abrir la app de la compu</button>':'';
-  modal('Notificaciones',`<div>${l.length?l.map(x=>`<div class="nitem"><span class="dot" style="width:14px;height:14px;background:${x.late?'var(--re)':x.k==='t'?'var(--cu)':'var(--di)'}"></span><div><b>${esc(x.t)}</b><div class="small mut">${esc(x.s)}</div></div><button type="button" class="btn sm ghost" data-act="ngo" data-v="${x.v}">Ver</button></div>`).join(''):'<div class="empty"><b>Sin avisos por ahora</b>Aquí aparecen las tareas que vencen hoy o mañana y tus recordatorios.</div>'}</div>
+  modal('Notificaciones',`<div>${l.length?l.map(x=>`<div class="nitem"><span class="dot" style="width:14px;height:14px;background:${x.late?'var(--re)':x.k==='t'?'var(--cu)':x.k==='c'?'var(--cls)':'var(--di)'}"></span><div><b>${esc(x.t)}</b><div class="small mut">${esc(x.s)}</div></div><button type="button" class="btn sm ghost" data-act="ngo" data-v="${x.v}">Ver</button></div>`).join(''):'<div class="empty"><b>Sin avisos por ahora</b>Aquí aparecen las tareas que vencen hoy o mañana y tus recordatorios.</div>'}</div>
   <div class="panel" style="display:grid;gap:10px"><b>Notificaciones de Madriguera</b>
   <p class="small" style="margin:0">${app?'Estás en la app de la compu: Madriguera te manda notificaciones de Windows con tus recordatorios y entregas, aunque tengas la ventana minimizada.':'Madriguera te avisa sola: un mensaje arriba, un sonidito, Alfred y, si lo activas, una notificación del sistema. Para recibirlas con la app en segundo plano, instálala (menú del navegador → «Instalar app» o «Agregar a pantalla de inicio») y actívalas aquí.'}</p>
   <div class="row">${btn}${inst}</div>
@@ -1154,6 +1184,10 @@ A.drate=b=>{const d=S.docentes.items.find(x=>x.id===b.dataset.id);const r=+b.dat
 A.ddel=b=>{const u=snap(['docentes']);S.docentes.items=S.docentes.items.filter(x=>x.id!==b.dataset.id);persist('docentes');closeModal();renderAll();toast('Docente eliminado',u)};
 A.calp=()=>{calM--;if(calM<0){calM=11;calY--}render()};A.caln=()=>{calM++;if(calM>11){calM=0;calY++}render()};
 A.cday=b=>{selDay=b.dataset.d&&b.dataset.d!==selDay?b.dataset.d:null;render()};
+A.reck=b=>{recK=b.dataset.k;render()};A.cedit=b=>editClase(b.dataset.id);
+A.cdel=b=>{const u=snap(['recs']),c=(S.recs.clases||[]).find(x=>x.id===b.dataset.id);if(!c)return;const d=b.dataset.d;
+  if(d&&(c.fechas||[]).length>1){c.fechas=c.fechas.filter(f=>f!==d);toast('Fecha quitada',u)}else{S.recs.clases=S.recs.clases.filter(x=>x!==c);toast('Clase eliminada',u)}persist('recs');render()};
+A.cfadd=b=>{const box=$('#'+b.dataset.px+'F');if(!box)return;box.insertAdjacentHTML('beforeend','<input class="in" type="date" name="fechas" aria-label="Otra fecha de la clase">');box.lastElementChild.focus()};
 A.rdel=b=>{const u=snap(['recs']);S.recs.items=S.recs.items.filter(x=>x.id!==b.dataset.id);persist('recs');render();toast('Recordatorio eliminado',u)};
 A.mdel=b=>{const m=S.mats.items.find(x=>x.id===b.dataset.id);if(!m)return;
   modal('Eliminar material',`<p style="margin:0">¿Eliminar “${esc(m.n)}”?${m.aid?' El archivo se borra para siempre y no se puede recuperar.':''}</p>`,{saveText:'Eliminar',onSave:()=>{S.mats.items=S.mats.items.filter(x=>x.id!==m.id);persist('mats');if(m.aid&&assets)assets.delete(m.aid).catch(()=>toast('El archivo no se pudo borrar del almacenamiento'));renderAll()}})};
@@ -1178,6 +1212,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id==='mForm')return
   else if(f.id==='fGrp'){S.grupos.items.unshift({id:uid(),n:fd.get('n').trim(),cod:fd.get('c'),miembros:[],avances:[],ciclo:S.cfg.ciclo});persist('grupos');render()}
   else if(f.matches('.addm')){const g=S.grupos.items.find(x=>x.id===f.dataset.g);const nombre=(fd.get('nombre')||'').trim();if(!nombre)return;let carnet=(fd.get('carnet')||'').trim();const k=S.grupos.comp.find(x=>norm(x.nombre)===norm(nombre));if(!carnet&&k)carnet=k.carnet;g.miembros.push({nombre,carnet,resp:(fd.get('resp')||'').trim(),av:0});saveComp(nombre,carnet);persist('grupos');renderAll();$('#am-'+g.id+'-n')&&$('#am-'+g.id+'-n').focus()}
   else if(f.matches('.addav')){const g=S.grupos.items.find(x=>x.id===f.dataset.g);g.avances=g.avances||[];g.avances.push({id:uid(),f:today(),txt:fd.get('txt').trim()});persist('grupos');render()}
+  else if(f.id==='fClase'){const v=readCls(fd);if(!v)return;(S.recs.clases||(S.recs.clases=[])).push({id:uid(),...v});persist('recs');render();say('bot',`Clase guardada: ${clsN(v)}. Te aviso antes de que empiece. Bip.`)}
   else if(f.id==='fRec'){const t=(fd.get('t')||'').trim();if(!t||!fd.get('f'))return;S.recs.items.push({id:uid(),t,f:fd.get('f'),h:fd.get('h'),cod:fd.get('c'),nota:(fd.get('nota')||'').trim(),av:+fd.get('av')||0,done:false,ciclo:S.cfg.ciclo});persist('recs');render();say('fox',`Anotado: ${t}, ${rel(fd.get('f'))}.`)}
   else if(f.id==='fLink'){const u=(fd.get('u')||'').trim();if(!/^https:\/\//i.test(u)){toast('El enlace debe empezar con https://');return}S.mats.items.push({id:uid(),cod:selM,n:fd.get('n').trim(),url:u,link:true,fecha:today(),ciclo:S.cfg.ciclo,k:fd.get('k')==='tarea'?'tarea':'material'});persist('mats');render()}});
 document.addEventListener('input',e=>{const t=e.target;
@@ -1397,6 +1432,7 @@ function ctxLine(who){const ap=byS('aprobada').length,pct=Math.round(ap/CODES.le
   if(who==='fox'){o.push(`Ya llevas ${pct}% de la carrera. ¡Faltan ${CODES.length-ap} materias!`,'¿Ya tomaste agua? Estudiar con sed no vale.','Un ciclo a la vez, sin prisa pero sin pausa.','Cada vez tu malla se ve más verde. Me encanta.','Si me acaricias te doy suerte en el parcial.','¿Jugamos? Arrástrame a donde quieras.');
     if(soon.length)o.push(`Ojo: “${soon[0].t}” vence ${rel(soon[0].f)}.`,`Ojo: “${soon[0].t}” vence ${rel(soon[0].f)}.`);
     if(hoyR.length)o.push(`Hoy tienes: ${hoyR[0].t}${hoyR[0].h?' a las '+hoyR[0].h:''}.`,`Hoy tienes: ${hoyR[0].t}${hoyR[0].h?' a las '+hoyR[0].h:''}.`);
+    {const nc=clasesDe(today()).find(c=>{const a=clsAt(c,today());return a&&a>Date.now()});if(nc)o.push(`Hoy tienes ${clsN(nc)} a las ${nc.h}${nc.aula?', en '+nc.aula:''}.`,`No olvides tu clase de las ${nc.h}.`)}
     if(S.grupos.items.length)o.push(`¿Cómo va “${S.grupos.items[0].n}”? Registra el avance en Grupos.`)}
   else{o.push('Bip bup. Sistemas listos.','Procesando motivación… 100%.','Recuerda subir tus apuntes a Materiales.','Error 404: pereza no encontrada.','Mis cálculos dicen que puedes con esto.',`Mi pantallita marca tu avance: ${pct}%.`);
     if(late.length)o.push(`Detecto ${late.length} tarea${late.length>1?'s':''} vencida${late.length>1?'s':''}. Sugerencia: empezar por la de prioridad alta.`,`Detecto ${late.length} tarea${late.length>1?'s':''} vencida${late.length>1?'s':''}.`);
