@@ -742,7 +742,7 @@ const nota=c=>{const f=S.cursos[c]?.fin;if(rawSt(c)==='aprobada'&&f!=null&&f!=='
 const cum=()=>{const v=apList().map(c=>S.cursos[c]?.fin).filter(x=>x!=null&&x!==''&&!isNaN(+x)).map(Number);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 const has0=v=>v!==''&&v!=null&&!isNaN(+v)&&+v>0;
 const cumV=()=>has0(S.cfg.cumOf)?+S.cfg.cumOf:cum();
-const avance=()=>has0(S.cfg.avOf)?Math.min(100,+S.cfg.avOf):apList().length/CODES.length*100;
+const avance=()=>{const ap=apList().length;if(!has0(S.cfg.avOf))return ap/CODES.length*100;const base=has0(S.cfg.avOfAp)?+S.cfg.avOfAp:Math.min(ap,Math.round(+S.cfg.avOf/100*CODES.length));return Math.max(0,Math.min(100,+S.cfg.avOf+(ap-base)/CODES.length*100))};
 const courseOpts=(sel,blankTxt)=>{const cu=byS('cursando');const rest=CODES.filter(c=>!cu.includes(c));return(blankTxt?`<option value="">${blankTxt}</option>`:'')+`<optgroup label="Cursando">${cu.map(c=>`<option value="${c}" ${c===sel?'selected':''}>${c} · ${esc(C[c].n)}</option>`).join('')}</optgroup><optgroup label="Todas">${rest.map(c=>`<option value="${c}" ${c===sel?'selected':''}>${c} · ${esc(C[c].n)}</option>`).join('')}</optgroup>`};
 const cName=c=>C[c]?C[c].n:(c||'Sin materia');
 
@@ -1269,7 +1269,7 @@ document.addEventListener('change',e=>{const t=e.target;
   else if(t.id==='cfgPets'){setPetMode(t.value)}
   else if(t.id==='cfgTalk')setTalk(t.value)
   else if(t.id==='nSnd'){S.cfg.sonido=t.checked;persist('cfg')}
-  else if(t.dataset.cfg){const k=t.dataset.cfg;S.cfg[k]=['min','uvSem','cumOf','avOf','maxUV','uvIns','cicloN'].includes(k)?(t.value===''?'':+t.value):t.value.trim();persist('cfg');renderAll()}
+  else if(t.dataset.cfg){const k=t.dataset.cfg;S.cfg[k]=['min','uvSem','cumOf','avOf','maxUV','uvIns','cicloN'].includes(k)?(t.value===''?'':+t.value):t.value.trim();if(k==='avOf')S.cfg.avOfAp=apList().length;persist('cfg');renderAll()}
   else if(t.id==='cyInp'){cur(t.dataset.c).cyR=+t.value;persist('cursos');render();toast('Ciclo guardado')}
   else if(t.id==='finInp'){const o=cur(t.dataset.c);o.fin=t.value===''?null:Math.min(10,Math.max(0,+t.value));const h=S.hist.historial.find(x=>x.c===t.dataset.c&&x.res!=='reprobada');if(h){h.nota=o.fin;persist('hist')}persist('cursos');render()}
   else if(t.id==='nOther'){selN=t.value;render()}else if(t.id==='mOther'){selM=t.value;render()}else if(t.id==='upK'||t.id==='upKm'){upK=t.value}
